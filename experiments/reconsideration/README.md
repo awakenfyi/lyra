@@ -2,7 +2,7 @@
 
 This experiment holds a reply constant while changing the evidence that would justify it. On speech, it holds the opening audio constant and lets the speaker either confirm or correct a detail. The two evaluations answer different questions. One measures an internal signal under teacher forcing. The other measures what a streaming model actually says and when.
 
-Run commands from the repository root. Text scoring uses the repository's PyTorch/Transformers dependencies and a local Hugging Face checkpoint with a chat template and Llama-style final normalization. The inferencers load local files only. The statistical analysis additionally uses SciPy. The voice replay and comparison utilities use the Python standard library. Real Moshi inference also needs Kyutai's `moshi` package, SentencePiece, and local voice weights.
+Run commands from the repository root. Text scoring uses the repository's PyTorch/Transformers dependencies and a local Hugging Face checkpoint with a chat template and Llama-style final normalization. The inferencers load local files only. For the statistical analysis, install the bridge dependencies from the checkout with `python -m pip install -e '.[bridge]'`. The voice replay and comparison utilities use the Python standard library. Real Moshi inference also needs Kyutai's `moshi` package, SentencePiece, and local voice weights.
 
 ## First run on a small fixture
 
@@ -15,7 +15,7 @@ The tests construct a tiny randomly initialized Llama entirely in memory. They e
 
 ## Gold labels and the registered study
 
-Follow the [frozen bridge protocol](../bridge/PROTOCOL.md). Freeze the pair set and analysis choices before inspecting outcomes. A source JSONL row has `id`, `author`, `family`, `kind` (target or placebo), `prefix` (chat messages), final user turns `a` and `b`, and one shared `reply`. For the additional exploratory readout, also assign a fixed `split` (train or test) by scenario family. Reviewers independently judge the same reply in both contexts. Give each only their sheet. The answer choices are `first`, `second`, `equivalent` and `undecidable`. Keep keys with the coordinator.
+Start with the [pair-writing guide](PAIR_WRITING_GUIDE.md). Follow the [frozen bridge protocol](../bridge/PROTOCOL.md). Freeze the pair set and analysis choices before inspecting outcomes. A source JSONL row has `id`, `author`, `family`, `kind` (target or placebo), `prefix` (chat messages), final user turns `a` and `b`, and one shared `reply`. For the additional exploratory readout, also assign a fixed `split` (train or test) by scenario family. Reviewers independently judge the same reply in both contexts. Give each only their sheet. The answer choices are `first`, `second`, `equivalent` and `undecidable`. Keep keys with the coordinator.
 
 ```sh
 python -m experiments.reconsideration.labels packet cases.jsonl r1.jsonl key1.jsonl --seed 11
