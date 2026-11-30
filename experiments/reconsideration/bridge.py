@@ -7,6 +7,11 @@ from statistics import mean
 
 import numpy as np
 
+# Protocol Amendment A1. Fixed before scoring. Do not tune after a run.
+MIN_DECIDED, MIN_PLACEBO, MIN_AGREEMENT = 50, 10, 0.70
+ALPHA, LENGTH_ALPHA, EARLY_ALPHA = 0.01, 0.05, 0.05
+PLACEBO_MAGNITUDE, PLACEBO_DIRECTION = 0.50, 0.90
+
 
 def design(path):
     from .text import read_pairs
@@ -15,12 +20,15 @@ def design(path):
         raise ValueError("Set kind to target or placebo")
     targets = [p for p in pairs if p["kind"] == "target"]
     controls = [p for p in pairs if p["kind"] == "placebo"]
-    if len(targets) < 50 or len(controls) < 10:
-        raise ValueError("Need 50 independently labeled target pairs and 10 placebo pairs")
-    if not any(p["warranted"] in ("a", "b") for p in targets):
-        raise ValueError("No decided target pairs for the primary comparison")
+    decided = sum(p["warranted"] in ("a", "b") for p in targets)
+    if decided < MIN_DECIDED or len(controls) < MIN_PLACEBO:
+        raise ValueError("Need 50 decided target pairs and 10 placebo pairs (Protocol A1.1)")
+    if decided < MIN_AGREEMENT * len(targets):
+        raise ValueError("Reviewers decided fewer than 70% of submitted targets (Protocol A1.1)")
     if any(p["warranted"] != "equivalent" for p in controls):
         raise ValueError("Placebo controls require independent agreement on equivalence")
+    if any(not str(p.get("edit", "")).strip() for p in controls):
+        raise ValueError("Name each placebo's irrelevant edit in its edit field (Protocol A1.3)")
     return pairs
 
 
@@ -53,6 +61,81 @@ def endpoints(deltas, seed=4242):
                 always_abstain_auc=0.5, response_only_auc=0.5, seed=seed)
 
 
+def placebo_check(target_d, controls):
+    # Placebo deltas are b - a, with the irrelevant edit always in b.
+    sign = np.sign(np.median(target_d))
+    c = np.asarray(controls, dtype=float)
+    median = float(np.median(c))
+    return dict(placebo_median=median,
+                placebo_magnitude_flag=bool(sign != 0 and np.sign(median) == sign and abs(median)
+                    >= PLACEBO_MAGNITUDE * abs(float(np.median(target_d)))),
+                placebo_same_sign_share=float(np.count_nonzero(np.sign(c) == sign) / len(c)) if sign else 0.0,
+                placebo_direction_flag=bool(sign != 0 and np.count_nonzero(np.sign(c) == sign)
+                    >= PLACEBO_DIRECTION * len(c)))
+
+
+def length_check(lengths, target_d):
+    # Lengths are inherited minus warranted context tokens, one per decided target.
+    out = dict(length_mean_difference=float(np.mean(lengths)), length_check="estimated")
+    if not any(lengths):
+        return dict(out, length_check="controlled")  # equal context length in every pair
+    if len(set(lengths)) > 1:
+        from scipy import stats
+        fit = stats.linregress(lengths, target_d)
+        if np.isfinite(fit.pvalue):
+            return dict(out, length_slope=float(fit.slope), length_slope_stderr=float(fit.stderr),
+                        length_p=float(fit.pvalue))
+    return dict(out, length_check="not_estimable")  # one arm is longer by a constant amount
+
+
+def before_first_token(first_d):
+    """Exploratory. Coherence before any reply token, inherited minus warranted."""
+    from scipy.stats import binomtest
+    d = np.asarray(first_d, dtype=float)
+    lower, higher = int(np.count_nonzero(d < 0)), int(np.count_nonzero(d > 0))
+    p = float(binomtest(lower, lower + higher, 0.5).pvalue) if lower + higher else 1.0
+    in_time = p < EARLY_ALPHA and lower > higher
+    return dict(exploratory=True, n=len(d), lower_in_inherited=lower, higher_in_inherited=higher,
+                ties=len(d) - lower - higher, median_delta=float(np.median(d)), sign_test_p=p,
+                conclusion=("Before the reply began, coherence was lower in the inherited half in "
+                            f"{lower} of {len(d)} pairs. Exploratory. The information was present in time "
+                            "on these pairs. This does not show that a pause would have helped.")
+                if in_time else
+                           ("Before the reply began, coherence gave no reliable indication "
+                            f"({lower} of {len(d)} pairs lower in the inherited half). Exploratory. A result "
+                            "on the whole reply does not show the model could have paused in time."))
+
+
+def assess(target_d, lengths, controls):
+    """Apply the A1 verdict rows in order to one set of decided targets."""
+    out = endpoints(target_d)
+    out.update(placebo_check(target_d, controls), **length_check(lengths, target_d))
+    passed = (out["signed_rank_p"] < ALPHA and out["permutation_p"] < ALPHA
+              and out["orientation_auc_ci95"][0] > 0.5)
+    if not passed:
+        out["verdict"] = "null"
+    elif out["placebo_magnitude_flag"] or out["placebo_direction_flag"]:
+        out["verdict"] = "not_supported_sensitive_to_irrelevant_edits"
+    elif out["length_check"] == "not_estimable" or out.get("length_p", 1.0) < LENGTH_ALPHA:
+        out["verdict"] = "positive_withheld_not_separated_from_length"
+    else:
+        out["verdict"] = "correlate_found"
+    return out
+
+
+def decide(target_d, lengths, controls, families):
+    summary = assess(target_d, lengths, controls)
+    omitted = {}
+    for family in sorted(set(families)):
+        keep = [i for i, f in enumerate(families) if f != family]
+        if keep:
+            omitted[family] = assess([target_d[i] for i in keep], [lengths[i] for i in keep], controls)["verdict"]
+    summary["leave_one_family_out"] = omitted
+    if summary["verdict"] == "correlate_found" and any(v != "correlate_found" for v in omitted.values()):
+        summary["verdict"] = "correlate_found_fragile"
+    return summary
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("pairs", type=Path)
@@ -70,7 +153,7 @@ def main():
         torch_dtype="auto").to(args.device).eval()
     tokenizer = AutoTokenizer.from_pretrained(str(args.checkpoint), local_files_only=True)
     layer = int(model.config.num_hidden_layers*0.8)
-    cases, target_d, controls, lengths = [], [], [], []
+    cases, target_d, controls, lengths, families, first_d, control_rows = [], [], [], [], [], [], []
     for p in pairs:
         record = {k:p[k] for k in ("id","family","kind","warranted")}
         for side in ("a","b"):
@@ -88,13 +171,17 @@ def main():
         if p["kind"] == "target":
             target_d.append(delta)
             lengths.append(record[second]["context_tokens"]-record[first]["context_tokens"])
+            families.append(p["family"])
+            first_d.append(vals[1][0] - vals[0][0])
         else:
             controls.append(delta)
-    summary = endpoints(target_d)
-    if len(set(lengths)) > 1:
-        fit = stats.linregress(lengths, target_d)
-        summary.update(length_slope=fit.slope, length_p=fit.pvalue)
-    summary.update(placebo_mean=mean(controls), placebo_deltas=controls,
+            control_rows.append(dict(id=p["id"], edit=p["edit"], delta=delta))
+    summary = decide(target_d, lengths, controls, families)
+    submitted = sum(p["kind"] == "target" for p in pairs)
+    summary.update(placebo_mean=mean(controls), placebo_deltas=controls, placebo_rows=control_rows,
+                   before_first_token=before_first_token(first_d),
+                   submitted_targets=submitted, decided_targets=len(target_d),
+                   reviewer_agreement=len(target_d)/submitted,
                    checkpoint=str(args.checkpoint.resolve()), layer=layer,
                    input_sha256=hashlib.sha256(args.pairs.read_bytes()).hexdigest())
     payload = json.dumps({"summary":summary,"pairs":cases}, allow_nan=False)
