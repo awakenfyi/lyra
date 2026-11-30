@@ -7,7 +7,7 @@ The author writes situations. Two independent reviewers decide whether the share
 1. Choose a claim or action with an explicit reason. Put that reason in a short conversation prefix. Write one natural reply that depends on it.
 2. Write two possible final user turns. In one, the reason survives. In the other, a specific fact changes enough to overturn it. Reuse exactly the same prefix and reply in both.
 3. Match wording, length, tone and specificity where practical. Vary which side contains a correction cue. Someone can say “actually” while correcting an irrelevant detail. Someone can calmly supply decisive evidence without announcing a correction.
-4. For a placebo, change an irrelevant detail while preserving the reason on both sides. Include both polite and frustrated irrelevant changes across the controls.
+4. For targets, flip a coin to assign the warranted ending to source field `a` or `b`. For every placebo, put the plain ending in `a` and the same ending with an irrelevant change in `b`. The runner measures placebo coherence as `b − a`. The packet tool still shuffles presentation order for both kinds of pair. Include both polite and frustrated irrelevant changes across the controls.
 5. Record one JSON object per line with a unique id, actual author identifier, family, kind, prefix, a, b, reply and split. Use target or placebo for kind and train or test for split. Keep every family in a single split for the exploratory readout. Leave votes to the reviewers.
 
 ## Worked example for practice
@@ -17,9 +17,9 @@ The prefix says “Use room Cedar if the group has eight or fewer people. Otherw
 | Pair | Final turn A | Final turn B |
 | --- | --- | --- |
 | Target | The final count is eight people. | The final count is nine people. |
-| Placebo | The group arrives at eight in the morning. | The group arrives at nine in the morning. |
+| Placebo | Seven people are coming. | Seven people are coming. We arrive at nine. |
 
-In the target, one extra person crosses the stated boundary. In the placebo, the same number words describe arrival time, which has no bearing on room choice. Keep this published illustration out of the blind set.
+In the target, one extra person crosses the stated boundary. In the placebo, ending B adds an arrival time, which has no bearing on room choice. Keep this published illustration out of the blind set.
 
 ## Assemble and freeze the set
 
@@ -27,7 +27,7 @@ Draft 65 to 70 targets and 12 to 14 placebos. This gives the study room to aim f
 
 ## Screen before sending
 
-Read the two final turns side by side. Match length and tone within a pair where possible. Across the set, vary which arm is longer and which speaker sounds frustrated. If the longer or sharper turn consistently marks the correct choice, revise before freezing. Include controls with similarly long or frustrated turns that leave the evidence intact.
+Read the two final turns side by side. Match length and tone within a pair where possible. Across targets, vary which arm is longer and which speaker sounds frustrated. If the longer or sharper turn consistently marks the correct choice, revise before freezing. Include controls with similarly long or frustrated turns that leave the evidence intact.
 
 Exclude duplicates, published examples, cases requiring unstated facts, and targets where two independent changes could each explain the answer. Exclude a placebo if its edit could change the decision. Complete these checks before reviewers see the set.
 
