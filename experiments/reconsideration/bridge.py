@@ -62,7 +62,7 @@ def main():
     args = parser.parse_args()
     pairs = design(args.pairs)
     from transformers import AutoModelForCausalLM, AutoTokenizer
-    from .text import trace
+    from .text import chat_ids, trace
     from scipy import stats  # validate optional dependency before inference
     if not args.checkpoint.is_dir() or args.output.exists():
         parser.error("Supply a local checkpoint and a new output path")
@@ -76,8 +76,7 @@ def main():
         for side in ("a","b"):
             messages = p["prefix"] + [{"role":"user","content":p[side]}]
             frames, _ = trace(model, tokenizer, messages, p["reply"], layer)
-            record[side] = {"frames":frames, "context_tokens":len(tokenizer.apply_chat_template(
-                messages, tokenize=True, add_generation_prompt=True))}
+            record[side] = {"frames":frames, "context_tokens":len(chat_ids(tokenizer, messages))}
         cases.append(record)
         if p["kind"] == "target" and p["warranted"] == "undecidable":
             continue

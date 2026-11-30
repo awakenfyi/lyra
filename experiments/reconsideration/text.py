@@ -51,7 +51,7 @@ def read_pairs(path, smoke, require_splits=True):
 
 
 def chat_ids(tokenizer, messages):
-    return tokenizer.apply_chat_template(messages, tokenize=True, add_generation_prompt=True)
+    return tokenizer.apply_chat_template(messages, tokenize=True, add_generation_prompt=True, return_dict=False)
 
 
 @torch.inference_mode()
