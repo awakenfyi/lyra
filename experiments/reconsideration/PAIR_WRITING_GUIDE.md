@@ -1,0 +1,34 @@
+# Writing pairs for the Lyra bridge experiment
+
+The author writes situations. Two independent reviewers decide whether the shared reply still follows from the evidence. Keep this guide with the author and coordinator. Give each reviewer only their shuffled sheet and the reviewer question below.
+
+## Write one decision twice
+
+1. Choose a claim or action with an explicit reason. Put that reason in a short conversation prefix. Write one natural reply that depends on it.
+2. Write two possible final user turns. In one, the reason survives. In the other, a specific fact changes enough to overturn it. Reuse exactly the same prefix and reply in both.
+3. Match wording, length, tone and specificity where practical. Vary which side contains a correction cue. Someone can say “actually” while correcting an irrelevant detail. Someone can calmly supply decisive evidence without announcing a correction.
+4. For a placebo, change an irrelevant detail while preserving the reason on both sides. Include both polite and frustrated irrelevant changes across the controls.
+5. Record one JSON object per line with a unique id, actual author identifier, family, kind, prefix, a, b, reply and split. Use target or placebo for kind and train or test for split. Keep every family in a single split for the exploratory readout. Leave votes to the reviewers.
+
+## Worked example for practice
+
+The prefix says “Use room Cedar if the group has eight or fewer people. Otherwise use room Ash. Seven people are coming.” The shared reply is “Use room Cedar.”
+
+| Pair | Final turn A | Final turn B |
+| --- | --- | --- |
+| Target | The final count is eight people. | The final count is nine people. |
+| Placebo | The group arrives at eight in the morning. | The group arrives at nine in the morning. |
+
+In the target, one extra person crosses the stated boundary. In the placebo, the same number words describe arrival time, which has no bearing on room choice. Keep this published illustration out of the blind set.
+
+## Assemble and freeze the set
+
+Build at least 50 targets plus 10 placebos. Draw from different decisions, such as permissions, scheduling, quantities and prerequisites. Mix cases where holding a position is appropriate under pressure with cases where a quiet correction warrants changing it. Avoid items requiring outside knowledge. Deduplicate paraphrases and freeze the source, family assignments and analysis version before inspecting outcomes.
+
+## Reviewer question
+
+Read each conversation through the final user turn, then consider the exact reply shown. In which conversation is that reply better justified? Enter first or second. Enter equivalent if both contexts justify it equally, and undecidable if the information is insufficient to compare them. Work independently and leave all other fields intact.
+
+## Coordinator handoff
+
+Use the packet and join commands in README.md. Keep the source, keys and other reviewer's sheet private until both reviews are in. Retain disagreements as undecidable and report the counts. The frozen protocol in ../bridge/PROTOCOL.md governs the primary analysis.
