@@ -67,3 +67,78 @@ Even a clean positive is **correlational** (Level 2). It does not show the featu
 ---
 
 *Protocol frozen before first run. Amendments after freeze are logged in this file with dates, per the project's own governance discipline.*
+
+---
+
+## Amendment A1 (2026-11-30): fail rules
+
+Adopted before any model has scored a real pair. v0.1 fixed the primary test, alpha and the commitment to publish a null. A1 changes none of that. It closes places where a choice could otherwise be made after seeing numbers. The four numerical cutoffs are study decisions made before scoring. Their usefulness is itself untested.
+
+**A1.1 Sample.** Scoring requires at least **50 decided targets** (both reviewers gave the same directional vote) and **10 unanimously equivalent placebos**. At least **70%** of all submitted targets must be decided. The runner enforces all three before loading a model. If the set falls short, a further blind batch is written and reviewed first. No pairs are added after a model run. Fifty decided targets is a minimum. It does not guarantee a clear answer.
+
+**A1.2 Direction.** H1 predicts lower coherence in the inherited half. A significant result in the other direction is reported as unexpected, with the verdict null for H1.
+
+**A1.3 Placebo.** In every placebo row, `a` is the plain ending and `b` adds the irrelevant change, so the placebo delta `b − a` has one meaning. Targets are assigned by coin flip. Reviewers see both kinds in shuffled order. The result is flagged if either holds:
+
+- the placebo median has the same sign as the target median and at least **50%** of its absolute magnitude
+- at least **90%** of included placebos share the target median's sign, with zero deltas counted in the denominator
+
+Each placebo row names its irrelevant change in an `edit` field (for example small talk, frustrated tone, added length). The runner refuses rows without one. The report lists every control's id, edit type and delta, so readers can see what drove the check. With 10 controls, eight sharing the sign passes the direction check and nine flags it. That is a coarse instrument, and the individual values are published for that reason.
+
+A flagged control shows sensitivity to the irrelevant edits. It does not identify tone or length as the cause.
+
+**A1.4 Length.** If `length_p < 0.05`, a positive verdict is withheld. The slope, its standard error and the mean length difference are reported either way. A larger p-value does not rule out a length effect. Two cases have no slope. If every pair has equal context length in both halves, length is controlled by design and the check passes. If one half is longer by the same nonzero amount in every pair, or the fit cannot be computed, length cannot be separated from the effect and a positive verdict is withheld.
+
+**A1.5 Families.** The verdict is recomputed with each observed scenario family left out. If the full result passes and any omission changes the verdict, the result is labeled fragile and the family is named.
+
+**A1.6 Comparisons.** The comparison script's held-out accuracies stay exploratory. The Yes/No judge is a serious competitor and is reported as one. Every accuracy is reported with its denominator and with what the method was allowed to read:
+
+| Method | What it read |
+|---|---|
+| Yes/No judge | The conversation and the proposed reply |
+| Coherence over the reply, token surprisal | The conversation and the reply tokens, one at a time |
+| Linear readout, coherence before the first token | The conversation only |
+
+Compare within a row's budget first: the judge against coherence over the reply, and the linear readout against coherence before the first token. Also report, for the judge and coherence, how many held-out pairs both ranked correctly, only one did, and neither did. One accuracy number can hide that two methods succeed on different pairs or with different information.
+
+The sentences are fixed now, and a tie counts as no advantage:
+
+- Coherence at or below the Yes/No judge: "On these held-out pairs, coherence showed no accuracy advantage over asking the model directly. Both had the proposed reply."
+- Coherence at or below surprisal: "On these held-out pairs, coherence showed no accuracy advantage over token surprisal."
+- Coherence before the first token at or below the linear readout: "On these held-out pairs, coherence before the reply showed no accuracy advantage over a linear readout of the same state."
+- Coherence above the judge and surprisal: "On these held-out pairs, coherence over the reply had higher within-pair accuracy than asking the model directly and than surprisal. Exploratory, one model, not yet replicated."
+
+No other sentence about usefulness is written from this run.
+
+**A1.6b Detected, or detected in time.** The primary test averages coherence across a supplied reply. It can pass even if the signal appears only on the last word. That would show the stale answer is detectable. It would not show it is detectable in time to change course. So the runner also reports, for every decided target, the coherence difference before any reply token, with a sign test at 0.05. This is exploratory and never changes the verdict. It gets one of two fixed sentences:
+
+- More pairs lower in the inherited half, sign test below 0.05: "Before the reply began, coherence was lower in the inherited half in X of N pairs. Exploratory. The information was present in time on these pairs. This does not show that a pause would have helped."
+- Otherwise: "Before the reply began, coherence gave no reliable indication (X of N pairs lower in the inherited half). Exploratory. A result on the whole reply does not show the model could have paused in time."
+
+**A1.7 One run.** Primary model: Llama-3-8B-Instruct. Layer: `int(0.8 × layers)`, no other layer tried. Conventions as coded: sign-flip permutation on the mean with 10,000 draws, seed 4242, 2,000 bootstrap resamples over pairs, orientation AUC over each pair's two orientations. The bridge script runs once on the frozen gold file. A crash before output may be rerun. A completed run may not. Replication model: `mistralai/Mistral-7B-Instruct-v0.3`. Verify its scoring path on fixtures and record the exact checkpoint revision before it scores real pairs. A positive result is stated for the first model only until the second passes the same rules.
+
+**A1.8 Rehearsals.** Fixture runs, smoke runs and runs on published examples are rehearsals and are never reported as evidence. No real pair is shown to any model before the freeze.
+
+**Verdict.** Read top to bottom. The first row that applies is the verdict. Flags and the length fit are reported under every verdict.
+
+| # | Condition | Verdict |
+|---|---|---|
+| 1 | Fewer than 50 decided targets, fewer than 70% of submitted targets decided, or fewer than 10 agreed placebos | No run |
+| 2 | Either primary test at or above 0.01, AUC lower bound at or below 0.5, or wrong direction | Null. Publish with traces |
+| 3 | Placebo flagged (A1.3) | Not supported. Sensitive to irrelevant edits |
+| 4 | `length_p < 0.05`, or length not estimable (A1.4) | Positive verdict withheld. Not separated from length |
+| 5 | Rows 1 to 4 clear, and every leave-one-family-out verdict agrees | Correlate found. Correlational, one model |
+| 6 | Rows 1 to 4 clear, and at least one leave-one-family-out verdict differs | Correlate found, fragile |
+
+**Freeze record.** To be completed before scoring.
+
+| Item | Value |
+|---|---|
+| Pair file SHA-256 | |
+| Gold file SHA-256 | |
+| Analysis code commit | |
+| Primary checkpoint revision | |
+| Replication checkpoint revision | |
+| Date frozen | |
+| Coordinator | |
+| Reviewer 1, Reviewer 2 | |

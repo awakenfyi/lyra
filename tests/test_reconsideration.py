@@ -79,6 +79,8 @@ class PilotTests(unittest.TestCase):
         source = []
         for i in range(60):
             p = dict(template, id=f"pair-{i}", author="writer", kind="target" if i<50 else "placebo")
+            if i >= 50:
+                p["edit"] = "small talk"
             for key in ("votes","fixture"):
                 del p[key]
             source.append(p)
@@ -100,6 +102,75 @@ class PilotTests(unittest.TestCase):
             self.assertEqual([r["warranted"] for r in accepted],["a"]*50+["equivalent"]*10)
         with self.assertRaises(ValueError):
             labels.join(source,[reviews[0],reviews[0]])
+
+    def test_agreement_gate_before_loading(self):
+        template = json.loads(self.fixtures.read_text().splitlines()[0])
+        del template["fixture"]
+
+        def gold(decided, split, placebos=10):
+            rows = []
+            for i in range(decided + split + placebos):
+                kind = "target" if i < decided + split else "placebo"
+                second = "b" if decided <= i < decided + split else "a"
+                choices = ("a", second) if kind == "target" else ("equivalent", "equivalent")
+                votes = [{"rater": r, "warranted": w} for r, w in zip(("r1", "r2"), choices)]
+                rows.append(dict(template, id=f"g-{i}", author="writer", kind=kind, blind=True, votes=votes,
+                                 edit="frustrated tone" if kind == "placebo" else ""))
+            return rows
+
+        with tempfile.TemporaryDirectory() as tmp:
+            for name, rows, ok in (("short", gold(41, 9), False), ("room", gold(50, 20), True),
+                                   ("unclear", gold(50, 30), False), ("controls", gold(50, 0, 9), False)):
+                path = Path(tmp)/name
+                path.write_text("\n".join(map(json.dumps, rows)))
+                if ok:
+                    self.assertEqual(len(bridge.design(path)), 80)
+                    unnamed = [dict(r, edit="") for r in rows]
+                    path.write_text("\n".join(map(json.dumps, unnamed)))
+                    with self.assertRaises(ValueError):
+                        bridge.design(path)
+                else:
+                    with self.assertRaises(ValueError):
+                        bridge.design(path)
+
+    def test_verdict_rows(self):
+        import numpy as np
+        rng = np.random.default_rng(7)
+        families = [f"f{i % 5}" for i in range(50)]
+        lengths = [(-1) ** i * (1 + i % 3) for i in range(50)]
+        quiet = (rng.normal(0, 0.002, 12)).tolist()
+        down = (-0.05 + rng.normal(0, 0.01, 50)).tolist()
+        found = bridge.decide(down, lengths, quiet, families)
+        self.assertEqual(found["verdict"], "correlate_found")
+        self.assertEqual(set(found["leave_one_family_out"]), set(families))
+        self.assertEqual(bridge.decide([-d for d in down], lengths, quiet, families)["verdict"], "null")
+        self.assertEqual(bridge.decide(rng.normal(0, 0.01, 50).tolist(), lengths, quiet, families)["verdict"], "null")
+        moved = bridge.decide(down, lengths, [-0.03] * 12, families)
+        self.assertEqual(moved["verdict"], "not_supported_sensitive_to_irrelevant_edits")
+        self.assertTrue(moved["placebo_magnitude_flag"] and moved["placebo_direction_flag"])
+        nudged = bridge.decide(down, lengths, [-0.001] * 11 + [0.0], families)
+        self.assertFalse(nudged["placebo_magnitude_flag"])
+        self.assertTrue(nudged["placebo_direction_flag"])
+        self.assertFalse(bridge.placebo_check(down, [-0.001] * 10 + [0.0] * 2)["placebo_direction_flag"])
+        tied = [-0.05 * n for n in lengths]
+        self.assertEqual(bridge.decide([d + t for d, t in zip(down, tied)], lengths, quiet, families)["verdict"],
+                         "positive_withheld_not_separated_from_length")
+        self.assertEqual(found["length_check"], "estimated")
+        self.assertEqual(bridge.decide(down, [0] * 50, quiet, families)["verdict"], "correlate_found")
+        constant = bridge.decide(down, [3] * 50, quiet, families)
+        self.assertEqual(constant["length_check"], "not_estimable")
+        self.assertEqual(constant["verdict"], "positive_withheld_not_separated_from_length")
+        self.assertFalse(bridge.placebo_check(down, [-0.001] * 8 + [0.001] * 2)["placebo_direction_flag"])
+        self.assertTrue(bridge.placebo_check(down, [-0.001] * 9 + [0.001])["placebo_direction_flag"])
+        early = bridge.before_first_token(down)
+        self.assertIn("present in time", early["conclusion"])
+        self.assertIn("no reliable indication", bridge.before_first_token([-1, 1] * 25)["conclusion"])
+        self.assertIn("no reliable indication", bridge.before_first_token([-d for d in down])["conclusion"])
+        carried_by_one = ["f0"] * 30 + [f"f{1 + i % 4}" for i in range(20)]
+        lone = [-0.05 + e if f == "f0" else e for f, e in zip(carried_by_one, rng.normal(0, 0.004, 50))]
+        fragile = bridge.decide(lone, lengths, quiet, carried_by_one)
+        self.assertEqual(fragile["verdict"], "correlate_found_fragile")
+        self.assertEqual(fragile["leave_one_family_out"]["f0"], "null")
 
     def test_stream_replay_and_prefix(self):
         # Artificial PCM markers verify transport and scoring only.

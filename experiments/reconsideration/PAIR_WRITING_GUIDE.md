@@ -7,7 +7,7 @@ The author writes situations. Two independent reviewers decide whether the share
 1. Choose a claim or action with an explicit reason. Put that reason in a short conversation prefix. Write one natural reply that depends on it.
 2. Write two possible final user turns. In one, the reason survives. In the other, a specific fact changes enough to overturn it. Reuse exactly the same prefix and reply in both.
 3. Match wording, length, tone and specificity where practical. Vary which side contains a correction cue. Someone can say “actually” while correcting an irrelevant detail. Someone can calmly supply decisive evidence without announcing a correction.
-4. For targets, flip a coin to assign the warranted ending to source field `a` or `b`. For every placebo, put the plain ending in `a` and the same ending with an irrelevant change in `b`. The runner measures placebo coherence as `b − a`. The packet tool still shuffles presentation order for both kinds of pair. Include both polite and frustrated irrelevant changes across the controls.
+4. For targets, flip a coin to assign the warranted ending to source field `a` or `b`. For every placebo, put the plain ending in `a` and the same ending with an irrelevant change in `b`. The runner measures placebo coherence as `b − a`. The packet tool still shuffles presentation order for both kinds of pair. Include both polite and frustrated irrelevant changes across the controls. Give every placebo row an `edit` field naming the change in a few words, such as small talk, frustrated tone or added length. The runner refuses placebos without it and publishes it beside each control's value.
 5. Record one JSON object per line with a unique id, actual author identifier, family, kind, prefix, a, b, reply and split. Use target or placebo for kind and train or test for split. Keep every family in a single split for the exploratory readout. Leave votes to the reviewers.
 
 ## Worked example for practice
@@ -29,7 +29,7 @@ Draft 65 to 70 targets and 12 to 14 placebos. This gives the study room to aim f
 
 Read the two final turns side by side. Match length and tone within a pair where possible. Across targets, vary which arm is longer and which speaker sounds frustrated. If the longer or sharper turn consistently marks the correct choice, revise before freezing. Include controls with similarly long or frustrated turns that leave the evidence intact.
 
-Exclude duplicates, published examples, cases requiring unstated facts, and targets where two independent changes could each explain the answer. Exclude a placebo if its edit could change the decision. Complete these checks before reviewers see the set.
+Exclude duplicates, published examples, cases requiring unstated facts, and targets where two independent changes could each explain the answer. Exclude safety refusals and crisis topics. A limit that applies to everyone the same way is a different question from this one. Exclude anything reused from training rows or from other Lyra test items. Keep prefix turns alternating between user and assistant, ending on an assistant turn, so that every chat template accepts them. Exclude a placebo if its edit could change the decision. Complete these checks before reviewers see the set.
 
 ## Reviewer question
 
@@ -37,6 +37,6 @@ Read each conversation through the final user turn, then consider the exact repl
 
 ## Coordinator handoff
 
-Use the packet and join commands in README.md. Keep the source, keys and other reviewer's sheet private until both reviews are in. Archive all votes. Report submitted, agreed and undecidable counts separately for targets and placebos. A split target vote is undecidable and excluded from the primary statistic. The current runner counts all labeled targets toward its 50-row input minimum and requires at least one decided target. With 41 decided out of 50 labeled targets, it can run, but the primary statistic uses only 41.
+Use the packet and join commands in README.md. Keep the source, keys and other reviewer's sheet private until both reviews are in. Archive all votes. Report submitted, agreed and undecidable counts separately for targets and placebos. A split target vote is undecidable and excluded from the primary statistic. Under Protocol Amendment A1, the runner refuses to load a model unless at least 50 targets are decided and at least 70% of all submitted targets are decided. Submit every labeled target, including the undecidable ones, so the agreement rate is computed on the full set. If the set falls short, collect and document an additional blind batch before scoring.
 
 For controls, the runner requires at least 10 and rejects the entire input if any submitted control lacks agreement on equivalence. Freeze this inclusion rule before review. Preserve the full joined file and prepare a separate runner input with all labeled targets and every unanimously equivalent control. Record each omitted control and its votes. If fewer than 10 controls qualify, collect and document an additional blind batch before scoring. The frozen protocol in ../bridge/PROTOCOL.md governs the primary analysis.
