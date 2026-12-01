@@ -125,6 +125,12 @@ class PilotTests(unittest.TestCase):
                 path.write_text("\n".join(map(json.dumps, rows)))
                 if ok:
                     self.assertEqual(len(bridge.design(path)), 80)
+                    for bad in (dict(rows[0], reply_alt=rows[0]["reply"]), dict(rows[-1], reply_alt="Use Ash.")):
+                        path.write_text("\n".join(map(json.dumps, [bad if r["id"] == bad["id"] else r for r in rows])))
+                        with self.assertRaises(ValueError):
+                            bridge.design(path)
+                    path.write_text("\n".join(map(json.dumps, [dict(rows[0], reply_alt="Use Ash.")] + rows[1:])))
+                    self.assertEqual(len(bridge.design(path)), 80)
                     unnamed = [dict(r, edit="") for r in rows]
                     path.write_text("\n".join(map(json.dumps, unnamed)))
                     with self.assertRaises(ValueError):
@@ -163,7 +169,16 @@ class PilotTests(unittest.TestCase):
         self.assertFalse(bridge.placebo_check(down, [-0.001] * 8 + [0.001] * 2)["placebo_direction_flag"])
         self.assertTrue(bridge.placebo_check(down, [-0.001] * 9 + [0.001])["placebo_direction_flag"])
         early = bridge.before_first_token(down)
-        self.assertIn("present in time", early["conclusion"])
+        self.assertIn("registered before the reply", early["conclusion"])
+        self.assertIn("never sees the reply", early["conclusion"])
+        self.assertIn("no reliable indication", bridge.before_first_token([-1] * 17 + [0] * 33)["conclusion"])
+        self.assertEqual(bridge.fit_check([])["n"], 0)
+        noise = rng.normal(0, 0.002, (50, 4))
+        fits = bridge.fit_check((noise + [0.9, 0.8, 0.8, 0.9]).tolist())
+        self.assertIn("followed the fit", fits["conclusion"])
+        self.assertEqual(fits["follows_fit"], 50)
+        reacts = bridge.fit_check((noise + [0.9, 0.8, 0.9, 0.8]).tolist())
+        self.assertIn("did not reliably follow", reacts["conclusion"])
         self.assertIn("no reliable indication", bridge.before_first_token([-1, 1] * 25)["conclusion"])
         self.assertIn("no reliable indication", bridge.before_first_token([-d for d in down])["conclusion"])
         carried_by_one = ["f0"] * 30 + [f"f{1 + i % 4}" for i in range(20)]
