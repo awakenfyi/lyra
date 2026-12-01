@@ -142,3 +142,26 @@ No other sentence about usefulness is written from this run.
 | Date frozen | |
 | Coordinator | |
 | Reviewer 1, Reviewer 2 | |
+
+---
+
+## Amendment A2 (2026-12-01): what the early reading shows, and a second reply
+
+Adopted before any real pair has been written or scored. The verdict table, cutoffs and primary test in A1 are unchanged.
+
+**A2.1 The early reading.** The reading before the first reply token never sees the reply. If it differs between the two halves of a pair, the change in context registered before the reply began. It does not show the model identified which reply was justified. The first fixed sentence in A1.6b is replaced:
+
+- More pairs lower where the reason had changed, sign test below 0.05: "Before the reply began, coherence was lower in the context where the reason had changed in X of N pairs. Exploratory. The change registered before the reply. This reading never sees the reply, so it does not show the model identified which reply was justified, or that a pause would have helped."
+
+The second sentence keeps its meaning. For this reading and for A2.2, the first sentence also requires more than half of all pairs, with ties counted against it.
+
+**A2.2 A second reply.** With one reply per pair, a positive primary result cannot fully separate two readings: this reply no longer fits, or a reason-relevant change lowers the score for any reply. Placebos rule out irrelevant changes. They do not rule out the second reading. So each target may carry a `reply_alt`: the natural reply once the fact has changed. The runner scores both replies in both contexts and reports, per pair, the shift for the registered reply minus the shift for the alternate. If coherence follows fit, that difference is negative. If it only reacts to the change, it is near zero.
+
+This check is exploratory and never changes the verdict. Which reply fits which context is set by the author, not by blind review, and the report says so. It gets one of two fixed sentences, switching on a sign test at 0.05:
+
+- "In X of N pairs, the coherence shift for the registered reply was lower than the shift for the alternate reply. Exploratory. Coherence followed the fit between reply and context on these pairs. Which reply fits was set by the author, not by blind review."
+- "Coherence did not reliably follow the fit between reply and context (X of N pairs). Exploratory. A difference on the registered reply may reflect the change in context and not that this reply had become unjustified."
+
+A "correlate found" verdict reported without a passing fit check is stated with the second sentence beside it.
+
+**A2.3 Plain statement of the study.** Lyra tests whether a fixed internal score changes when the evidence supporting an otherwise identical reply changes. It also measures whether that difference is detectable before the reply begins. The blind study tells us whether the signal tracks human judgments. A later intervention would be needed to show that pausing improves an answer.

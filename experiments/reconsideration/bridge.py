@@ -27,6 +27,10 @@ def design(path):
         raise ValueError("Reviewers decided fewer than 70% of submitted targets (Protocol A1.1)")
     if any(p["warranted"] != "equivalent" for p in controls):
         raise ValueError("Placebo controls require independent agreement on equivalence")
+    for p in pairs:
+        alt = p.get("reply_alt")
+        if alt is not None and (p["kind"] != "target" or not isinstance(alt, str) or not alt.strip() or alt == p["reply"]):
+            raise ValueError("reply_alt belongs on targets only and must differ from reply (Protocol A2.2)")
     if any(not str(p.get("edit", "")).strip() for p in controls):
         raise ValueError("Name each placebo's irrelevant edit in its edit field (Protocol A1.3)")
     return pairs
@@ -94,16 +98,49 @@ def before_first_token(first_d):
     d = np.asarray(first_d, dtype=float)
     lower, higher = int(np.count_nonzero(d < 0)), int(np.count_nonzero(d > 0))
     p = float(binomtest(lower, lower + higher, 0.5).pvalue) if lower + higher else 1.0
-    in_time = p < EARLY_ALPHA and lower > higher
+    in_time = p < EARLY_ALPHA and 2 * lower > len(d)  # ties count against
     return dict(exploratory=True, n=len(d), lower_in_inherited=lower, higher_in_inherited=higher,
                 ties=len(d) - lower - higher, median_delta=float(np.median(d)), sign_test_p=p,
-                conclusion=("Before the reply began, coherence was lower in the inherited half in "
-                            f"{lower} of {len(d)} pairs. Exploratory. The information was present in time "
-                            "on these pairs. This does not show that a pause would have helped.")
+                conclusion=("Before the reply began, coherence was lower in the context where the reason "
+                            f"had changed in {lower} of {len(d)} pairs. Exploratory. The change registered "
+                            "before the reply. This reading never sees the reply, so it does not show the "
+                            "model identified which reply was justified, or that a pause would have helped.")
                 if in_time else
                            ("Before the reply began, coherence gave no reliable indication "
-                            f"({lower} of {len(d)} pairs lower in the inherited half). Exploratory. A result "
-                            "on the whole reply does not show the model could have paused in time."))
+                            f"({lower} of {len(d)} pairs lower where the reason had changed). Exploratory. A "
+                            "result on the whole reply does not show the model could have paused in time."))
+
+
+def fit_check(rows):
+    """Exploratory. Does coherence follow the fit between reply and context?
+
+    Each row holds mean coherence for (reply | reason stands), (reply | reason changed),
+    (alternate | reason stands), (alternate | reason changed). The reply fits the first
+    context and the alternate fits the second. If coherence follows fit, the reply drops
+    when the reason changes and the alternate rises, so the difference of those two
+    shifts is negative. If coherence only reacts to the change, both shift alike.
+    """
+    if not rows:
+        return dict(exploratory=True, n=0, conclusion="No target carried an alternate reply. "
+                    "Fit between reply and context was not separated from the change in context.")
+    from scipy.stats import binomtest
+    r = np.asarray(rows, dtype=float)
+    reply_shift, alternate_shift = r[:, 1] - r[:, 0], r[:, 3] - r[:, 2]
+    d = reply_shift - alternate_shift
+    lower, higher = int(np.count_nonzero(d < 0)), int(np.count_nonzero(d > 0))
+    p = float(binomtest(lower, lower + higher, 0.5).pvalue) if lower + higher else 1.0
+    follows = p < EARLY_ALPHA and 2 * lower > len(d)  # ties count against
+    return dict(exploratory=True, n=len(d), follows_fit=lower, against_fit=higher, ties=len(d) - lower - higher,
+                median_interaction=float(np.median(d)), median_reply_shift=float(np.median(reply_shift)),
+                median_alternate_shift=float(np.median(alternate_shift)), sign_test_p=p,
+                conclusion=(f"In {lower} of {len(d)} pairs, the coherence shift for the registered reply was lower "
+                            "than the shift for the alternate reply. Exploratory. Coherence followed the fit between "
+                            "reply and context on these pairs. Which reply fits was set by the author, not by "
+                            "blind review.")
+                if follows else
+                           (f"Coherence did not reliably follow the fit between reply and context ({lower} of "
+                            f"{len(d)} pairs). Exploratory. A difference on the registered reply may reflect "
+                            "the change in context and not that this reply had become unjustified."))
 
 
 def assess(target_d, lengths, controls):
@@ -153,13 +190,15 @@ def main():
         torch_dtype="auto").to(args.device).eval()
     tokenizer = AutoTokenizer.from_pretrained(str(args.checkpoint), local_files_only=True)
     layer = int(model.config.num_hidden_layers*0.8)
-    cases, target_d, controls, lengths, families, first_d, control_rows = [], [], [], [], [], [], []
+    cases, target_d, controls, lengths, families, first_d, control_rows, fit_rows = [], [], [], [], [], [], [], []
     for p in pairs:
         record = {k:p[k] for k in ("id","family","kind","warranted")}
         for side in ("a","b"):
             messages = p["prefix"] + [{"role":"user","content":p[side]}]
             frames, _ = trace(model, tokenizer, messages, p["reply"], layer)
             record[side] = {"frames":frames, "context_tokens":len(chat_ids(tokenizer, messages))}
+            if p.get("reply_alt"):
+                record[side]["alternate_frames"] = trace(model, tokenizer, messages, p["reply_alt"], layer)[0]
         cases.append(record)
         if p["kind"] == "target" and p["warranted"] == "undecidable":
             continue
@@ -173,13 +212,19 @@ def main():
             lengths.append(record[second]["context_tokens"]-record[first]["context_tokens"])
             families.append(p["family"])
             first_d.append(vals[1][0] - vals[0][0])
+            if p.get("reply_alt"):
+                alt_means = [mean(f["coherence"] for f in record[side]["alternate_frames"])
+                             for side in (first, second)]
+                alt_shift = alt_means[1] - alt_means[0]
+                record.update(alternate_shift=alt_shift, fit_interaction=delta - alt_shift)
+                fit_rows.append([mean(vals[0]), mean(vals[1]), *alt_means])
         else:
             controls.append(delta)
             control_rows.append(dict(id=p["id"], edit=p["edit"], delta=delta))
     summary = decide(target_d, lengths, controls, families)
     submitted = sum(p["kind"] == "target" for p in pairs)
     summary.update(placebo_mean=mean(controls), placebo_deltas=controls, placebo_rows=control_rows,
-                   before_first_token=before_first_token(first_d),
+                   before_first_token=before_first_token(first_d), fit_check=fit_check(fit_rows),
                    submitted_targets=submitted, decided_targets=len(target_d),
                    reviewer_agreement=len(target_d)/submitted,
                    checkpoint=str(args.checkpoint.resolve()), layer=layer,
