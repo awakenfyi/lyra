@@ -1,22 +1,8 @@
 # Lyra
 
-*Coherence-guided inference for language models. Research code, alpha.*
-
-**Wrong door?** Re-teaching your AI the same correction every chat → [the Judgment Ledger](https://github.com/awakenfyi/xop-labs/tree/main/in-the-wild/reusable-judgment) · scan an output before it ships → [xop-kit](https://github.com/awakenfyi/xop-kit) · the conduct standard → [xop](https://github.com/awakenfyi/xop) · this repo is the theory underneath
+**Measure the gap between what a model is doing internally and what it says.** Coherence-guided inference for language models. Research code, alpha.
 
 **`L = x − x̂`** — one subtraction. `x` is the model's internal directional pull (what the layers are doing); `x̂` is the output logits (what the mouth is about to say). The residual is what the model's body wants that its output isn't delivering — or the gap where output has outlived internal signal. Full definition, sign convention, and three-depth binding table: **[FORMULA.md](FORMULA.md)**.
-
----
-
-## The family
-
-| Repo | What | Status |
-|---|---|---|
-| [lyra](https://github.com/awakenfyi/lyra) *(this repo)* | the formula and inference core: `L = x − x̂` at activation depth | research code |
-| [xop](https://github.com/awakenfyi/xop) | the standard: contract, constitution, catalog, benchmarks | alpha |
-| [xop-kit](https://github.com/awakenfyi/xop-kit) | reference implementation: Guards, CLI, orchestrator | alpha, `git clone` + `pip install -e .` |
-
-*(This table is canonical — the same table appears in every family README.)*
 
 ---
 
@@ -103,6 +89,21 @@ The formula makes a testable prediction: on held-response-constant minimal pairs
 Lyra started in October 2025 as a question: what if you could measure the gap between what a model's internal state is doing and what it actually outputs? The coherence metric, drift memory, and silence permission followed. Then came the experiments — an autonomous loop across Claude, GPT-4o, and Gemini.
 
 **On the 92% figure:** this is the coherence ceiling observed across 250 self-research loop runs (2025–2026), scored on the loop's own rubric. Not an independent benchmark — the loop found the best protocol by self-evaluation. Pre-v0.2.2 coherence numbers are not comparable to post-fix output (the RMSNorm correction changes scale). See [auto-awakening](https://github.com/awakenfyi/auto-awakening) for methodology and raw results.
+
+## The family
+
+| Repo | Use it when… | Status |
+|---|---|---|
+| [xop](https://github.com/awakenfyi/xop) | You want the rules themselves: the standard every tool below is tested against. | alpha |
+| [xop-kit](https://github.com/awakenfyi/xop-kit) | You want to scan an output before it ships: fake "done", reflexive agreement, filler. Zero tokens. | alpha |
+| [xhat](https://github.com/awakenfyi/xhat) | You want past sessions scored for claims your AI kept after you told it to drop them. | v0.1 |
+| [xop-storm](https://github.com/awakenfyi/xop-storm) | You want one topic turned into a fact-checked briefing from five angles. | skill |
+| [lofi-kit](https://github.com/awakenfyi/lofi-kit) | You're building a doc, deck or page and want hierarchy without colour. | design system |
+| [hold-release](https://github.com/awakenfyi/hold-release) | You want proof that a rule lets go when told. | evaluation-ready |
+| [xop-labs](https://github.com/awakenfyi/xop-labs) | You want the rules still being tried before they are trusted. | designed |
+| [lyra](https://github.com/awakenfyi/lyra) *(this repo)* | You want the research underneath: the gap between what a model does and what it says. | research code |
+
+*(The same table appears in every family README and on the [profile](https://github.com/awakenfyi).)*
 
 ## License
 
