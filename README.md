@@ -1,14 +1,20 @@
 # Lyra
 
-**Measure the gap between what a model is doing internally and what it says.** Coherence-guided inference for language models. Research code, alpha.
+**Lyra is research code for testing whether a language model can use its own internal signals to avoid overconfident answers.**
 
-**`L = x − x̂`** — one subtraction. `x` is the model's internal directional pull (what the layers are doing); `x̂` is the output logits (what the mouth is about to say). The residual is what the model's body wants that its output isn't delivering — or the gap where output has outlived internal signal. Full definition, sign convention, and three-depth binding table: **[FORMULA.md](FORMULA.md)**.
+As the model writes, Lyra compares what its internal layers suggest with the words it’s about to choose. When those signals disagree, Lyra can change which word comes next or stop generating. We’re testing whether that helps.
 
----
+[Run the example](#quick-start) · [Read the formula](FORMULA.md) · [See what’s been tested](#status--no-rounding-up)
+
+If you already have a finished answer or a saved conversation, try [xOP Kit](https://github.com/awakenfyi/xop-kit) or [xhat](https://github.com/awakenfyi/xhat).
+
+## What the code measures
+
+The idea behind Lyra is `L = x − x̂`, the gap between the current signal and the default prediction. The alpha implementation measures the size of the disagreement using Jensen-Shannon divergence. It can’t tell which side is right. [FORMULA.md](FORMULA.md) explains the distinction.
 
 ## How it works
 
-**Coherence-aware decoding** — At each token, Lyra computes the Jensen-Shannon divergence between the model's internal layer shifts (what the body is doing) and the output logits (what the mouth is about to say). When they disagree, Lyra applies a contrastive penalty to suppress unbacked confidence. When they disagree for too long, Lyra permits silence. Top-K uses the union of both distributions — mouth-only top-K is blind in the suppressed-stance direction.
+**Coherence-aware decoding** compares the two distributions over the union of their top-K tokens. This includes alternatives that rank highly inside the model even if they rank lower in the output. Lyra can apply a contrastive penalty or stop generation if the mismatch persists.
 
 **Drift memory** — After each conversation, Lyra records how the model's internal state shifted. Over time, this accumulates as an EMA-weighted drift vector that shapes the model's starting point for the next conversation. Not what was said — the direction the hidden state moved.
 
@@ -90,20 +96,18 @@ Lyra started in October 2025 as a question: what if you could measure the gap be
 
 **On the 92% figure:** this is the coherence ceiling observed across 250 self-research loop runs (2025–2026), scored on the loop's own rubric. Not an independent benchmark — the loop found the best protocol by self-evaluation. Pre-v0.2.2 coherence numbers are not comparable to post-fix output (the RMSNorm correction changes scale). See [auto-awakening](https://github.com/awakenfyi/auto-awakening) for methodology and raw results.
 
-## The family
+## More from [awaken.fyi](https://github.com/awakenfyi)
 
-| Repo | Use it when… | Status |
-|---|---|---|
-| [xop](https://github.com/awakenfyi/xop) | You want the rules themselves: the standard every tool below is tested against. | alpha |
-| [xop-kit](https://github.com/awakenfyi/xop-kit) | You want to scan an output before it ships: fake "done", reflexive agreement, filler. Zero tokens. | alpha |
-| [xhat](https://github.com/awakenfyi/xhat) | You want past sessions scored for claims your AI kept after you told it to drop them. | v0.1 |
-| [xop-storm](https://github.com/awakenfyi/xop-storm) | You want one topic turned into a fact-checked briefing from five angles. | skill |
-| [lofi-kit](https://github.com/awakenfyi/lofi-kit) | You're building a doc, deck or page and want hierarchy without colour. | design system |
-| [hold-release](https://github.com/awakenfyi/hold-release) | You want proof that a rule lets go when told. | evaluation-ready |
-| [xop-labs](https://github.com/awakenfyi/xop-labs) | You want the rules still being tried before they are trusted. | designed |
-| [lyra](https://github.com/awakenfyi/lyra) *(this repo)* | You want the research underneath: the gap between what a model does and what it says. | research code |
-
-*(The same table appears in every family README and on the [profile](https://github.com/awakenfyi).)*
+| Project | What it’s for |
+|---|---|
+| [xOP](https://github.com/awakenfyi/xop) | Write a reusable rule and its exceptions. |
+| [xOP Kit](https://github.com/awakenfyi/xop-kit) | Scan one response for patterns worth reviewing. |
+| [xhat](https://github.com/awakenfyi/xhat) | Look for a withdrawn claim in later replies. |
+| [xOP STORM](https://github.com/awakenfyi/xop-storm) | Research a topic from five angles with Claude. |
+| [Hold & Release](https://github.com/awakenfyi/hold-release) | Study when a coding agent should set a rule aside. |
+| [Basis Thinking](https://github.com/awakenfyi/basis-thinking) | Review a page for clarity, evidence and a next step. |
+| [lofi-kit](https://github.com/awakenfyi/lofi-kit) | Lay out a page, deck or chart in grayscale. |
+| [Bookend](https://github.com/awakenfyi/bookend) | Name and version files so you can trace a draft. |
 
 ## License
 
