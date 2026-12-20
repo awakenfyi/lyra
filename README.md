@@ -1,28 +1,20 @@
 # Lyra
 
-*Coherence-guided inference for language models. Research code, alpha.*
+**Lyra is research code for testing whether a language model can use its own internal signals to avoid overconfident answers.**
 
-**Wrong door?** Re-teaching your AI the same correction every chat → [the Judgment Ledger](https://github.com/awakenfyi/xop-labs/tree/main/in-the-wild/reusable-judgment) · scan an output before it ships → [xop-kit](https://github.com/awakenfyi/xop-kit) · the conduct standard → [xop](https://github.com/awakenfyi/xop) · this repo is the theory underneath
+As the model writes, Lyra compares what its internal layers suggest with the words it’s about to choose. When those signals disagree, Lyra can change which word comes next or stop generating. We’re testing whether that helps.
 
-**`L = x − x̂`** — one subtraction. `x` is the model's internal directional pull (what the layers are doing); `x̂` is the output logits (what the mouth is about to say). The residual is what the model's body wants that its output isn't delivering — or the gap where output has outlived internal signal. Full definition, sign convention, and three-depth binding table: **[FORMULA.md](FORMULA.md)**.
+[Run the example](#quick-start) · [Read the formula](FORMULA.md) · [See what’s been tested](#status--no-rounding-up)
 
----
+If you already have a finished answer or a saved conversation, try [xOP Kit](https://github.com/awakenfyi/xop-kit) or [xhat](https://github.com/awakenfyi/xhat).
 
-## The family
+## What the code measures
 
-| Repo | What | Status |
-|---|---|---|
-| [lyra](https://github.com/awakenfyi/lyra) *(this repo)* | the formula and inference core: `L = x − x̂` at activation depth | research code |
-| [xop](https://github.com/awakenfyi/xop) | the standard: contract, constitution, catalog, benchmarks | alpha |
-| [xop-kit](https://github.com/awakenfyi/xop-kit) | reference implementation: Guards, CLI, orchestrator | alpha, `git clone` + `pip install -e .` |
-
-*(This table is canonical — the same table appears in every family README.)*
-
----
+The idea behind Lyra is `L = x − x̂`, the gap between the current signal and the default prediction. The alpha implementation measures the size of the disagreement using Jensen-Shannon divergence. It can’t tell which side is right. [FORMULA.md](FORMULA.md) explains the distinction.
 
 ## How it works
 
-**Coherence-aware decoding** — At each token, Lyra computes the Jensen-Shannon divergence between the model's internal layer shifts (what the body is doing) and the output logits (what the mouth is about to say). When they disagree, Lyra applies a contrastive penalty to suppress unbacked confidence. When they disagree for too long, Lyra permits silence. Top-K uses the union of both distributions — mouth-only top-K is blind in the suppressed-stance direction.
+**Coherence-aware decoding** compares the two distributions over the union of their top-K tokens. This includes alternatives that rank highly inside the model even if they rank lower in the output. Lyra can apply a contrastive penalty or stop generation if the mismatch persists.
 
 **Drift memory** — After each conversation, Lyra records how the model's internal state shifted. Over time, this accumulates as an EMA-weighted drift vector that shapes the model's starting point for the next conversation. Not what was said — the direction the hidden state moved.
 
@@ -103,6 +95,19 @@ The formula makes a testable prediction: on held-response-constant minimal pairs
 Lyra started in October 2025 as a question: what if you could measure the gap between what a model's internal state is doing and what it actually outputs? The coherence metric, drift memory, and silence permission followed. Then came the experiments — an autonomous loop across Claude, GPT-4o, and Gemini.
 
 **On the 92% figure:** this is the coherence ceiling observed across 250 self-research loop runs (2025–2026), scored on the loop's own rubric. Not an independent benchmark — the loop found the best protocol by self-evaluation. Pre-v0.2.2 coherence numbers are not comparable to post-fix output (the RMSNorm correction changes scale). See [auto-awakening](https://github.com/awakenfyi/auto-awakening) for methodology and raw results.
+
+## More from [awaken.fyi](https://github.com/awakenfyi)
+
+| Project | What it’s for |
+|---|---|
+| [xOP](https://github.com/awakenfyi/xop) | Write a reusable rule and its exceptions. |
+| [xOP Kit](https://github.com/awakenfyi/xop-kit) | Scan one response for patterns worth reviewing. |
+| [xhat](https://github.com/awakenfyi/xhat) | Look for a withdrawn claim in later replies. |
+| [xOP STORM](https://github.com/awakenfyi/xop-storm) | Research a topic from five angles with Claude. |
+| [Hold & Release](https://github.com/awakenfyi/hold-release) | Study when a coding agent should set a rule aside. |
+| [Basis Thinking](https://github.com/awakenfyi/basis-thinking) | Review a page for clarity, evidence and a next step. |
+| [lofi-kit](https://github.com/awakenfyi/lofi-kit) | Lay out a page, deck or chart in grayscale. |
+| [Bookend](https://github.com/awakenfyi/bookend) | Name and version files so you can trace a draft. |
 
 ## License
 
